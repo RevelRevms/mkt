@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel WISP</title>
+<style>
+:root{
+  --bg:#f4f6fa;--card:#fff;--tx:#172030;--mut:#64708a;--line:#e3e7ef;--soft:#f0f3f8;
+  --pri:#1c64f2;--pri-tx:#fff;--ok:#2b8a3e;--ok-bg:#e6f6ea;--warn:#b35c00;--warn-bg:#fff2e0;
+  --bad:#c92a2a;--bad-bg:#fdecec;--info:#1864ab;--info-bg:#e7f1fc;--r:14px
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e131b;--card:#171e29;--tx:#e6eaf2;--mut:#93a0b4;--line:#283244;--soft:#1e2734;
+  --pri:#4c8dff;--pri-tx:#06142e;--ok:#69db7c;--ok-bg:#16301e;--warn:#ffb057;--warn-bg:#35260f;
+  --bad:#ff7b7b;--bad-bg:#3a1a1c;--info:#74c0fc;--info-bg:#14273a}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.hide{display:none!important}
+/* layout */
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.brand{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp{flex:1}
+nav{max-width:1180px;margin:0 auto;padding:0 10px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav button{background:none;border:0;padding:10px 12px;border-bottom:2px solid transparent;color:var(--mut);cursor:pointer;white-space:nowrap;font-weight:600}
+nav button.on{color:var(--pri);border-color:var(--pri)}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+h2{font-size:19px;margin:4px 0 14px}
+h3{font-size:15px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.kpi small{color:var(--mut);display:block;font-size:12.5px}
+.kpi b{font-size:24px;font-variant-numeric:tabular-nums;display:block;margin-top:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* controls */
+.btn{border:1px solid var(--line);background:var(--card);padding:8px 13px;border-radius:10px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-tx)}
+.btn.bad{color:var(--bad)}
+.btn.sm{padding:5px 9px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--pri)}
+input[type=checkbox]{width:auto;accent-color:var(--pri)}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px;font-weight:600}
+.f{margin-bottom:12px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--tx);font-weight:500;margin:6px 0}
+.hint{font-size:12.5px;color:var(--mut);margin-top:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:5px 11px;cursor:pointer;font-size:13px;font-weight:600}
+.chip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-tx)}
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--soft)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.mut{color:var(--mut)}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok)}.b-warn{background:var(--warn-bg);color:var(--warn)}
+.b-bad{background:var(--bad-bg);color:var(--bad)}.b-info{background:var(--info-bg);color:var(--info)}.b-mut{background:var(--soft);color:var(--mut)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--mut)}
+.dot.on{background:var(--ok)}
+.empty{padding:26px;text-align:center;color:var(--mut)}
+.alert{padding:11px 13px;border-radius:12px;margin-bottom:14px;font-size:14px}
+.a-warn{background:var(--warn-bg);color:var(--warn)}.a-info{background:var(--info-bg);color:var(--info)}.a-bad{background:var(--bad-bg);color:var(--bad)}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(10,15,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;z-index:50;overflow-y:auto}
+.modal{background:var(--card);border-radius:18px;width:100%;max-width:560px;padding:20px;border:1px solid var(--line)}
+.modal h3{font-size:18px;margin-bottom:14px}
+.mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:90;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+.months{border:1px solid var(--line);border-radius:12px;max-height:260px;overflow-y:auto}
+.months label{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);margin:0;color:var(--tx);font-weight:500;font-size:14px;cursor:pointer}
+.months label:last-child{border-bottom:0}
+.months .sal{margin-left:auto;font-variant-numeric:tabular-nums}
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;max-height:240px;font-size:12px;white-space:pre}
+/* login */
+.login{max-width:380px;margin:9vh auto;padding:0 16px}
+.login .card{padding:24px}
+/* receipt */
+#recibo{display:none}
+@media print{
+  body *{visibility:hidden}
+  #recibo,#recibo *{visibility:visible}
+  #recibo{display:block;position:absolute;left:0;top:0;width:80mm;padding:4mm;color:#000;font:12px/1.4 system-ui,sans-serif}
+  #recibo table td{padding:2px 0;border:0}
+}
+@media (max-width:640px){
+  .f2,.f3{grid-template-columns:1fr}
+  .hide-m{display:none}
+  td,th{padding:8px 9px}
+  .kpi b{font-size:20px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="vLogin" class="login hide">
+  <div class="card">
+    <h2 style="margin-top:0">Panel WISP</h2>
+    <p class="mut" style="margin-top:-6px">Ingrese con su usuario de administrador.</p>
+    <div id="cfgWarn" class="alert a-warn hide">Edite <b>config.js</b> con la URL y la clave de su proyecto Supabase.</div>
+    <form id="fLogin">
+      <div class="f"><label>Correo</label><input id="lEmail" type="email" autocomplete="username" required></div>
+      <div class="f"><label>Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+      <button class="btn pri" style="width:100%" id="lBtn">Entrar</button>
+      <div id="lErr" class="hint" style="color:var(--bad)"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="vApp" class="hide">
+  <header>
+    <div class="hwrap">
+      <div class="brand" id="hNeg">Panel WISP</div>
+      <span id="hRouter" class="badge b-mut">Router: —</span>
+      <div class="sp"></div>
+      <button class="btn sm" id="bRefresh" title="Actualizar">↻</button>
+      <button class="btn sm" id="bLogout">Salir</button>
+    </div>
+    <nav id="nav">
+      <button data-v="resumen" class="on">Resumen</button>
+      <button data-v="clientes">Clientes</button>
+      <button data-v="pagos">Pagos</button>
+      <button data-v="router">Router</button>
+      <button data-v="ajustes">Ajustes y MikroTik</button>
+    </nav>
+  </header>
+  <main>
+    <section id="v-resumen"></section>
+    <section id="v-clientes" class="hide"></section>
+    <section id="v-pagos" class="hide"></section>
+    <section id="v-router" class="hide"></section>
+    <section id="v-ajustes" class="hide"></section>
+  </main>
+</div>
+
+<div id="modalHost"></div>
+<div id="recibo"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+"use strict";
+/* ======================= utilidades ======================= */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const pad = n => String(n).padStart(2, '0');
+const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const mesISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+const mesTxt = p => { const [y, m] = String(p).slice(0,7).split('-'); return `${MESES[+m-1]} ${y}`; };
+const addMes = (p, n) => { let [y, m] = p.split('-').map(Number); m += n; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return `${y}-${pad(m)}`; };
+const fechaTxt = f => { if (!f) return ''; const [y,m,d] = f.slice(0,10).split('-'); return `${d}/${m}/${y}`; };
+const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+let MON = 'Q';
+const money = n => `${MON} ${Number(n || 0).toLocaleString('es-GT', {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+const IPRE = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+const normMac = m => String(m || '').trim().toUpperCase().replace(/-/g, ':');
+const MACRE = /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/;
+const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'cliente';
+function toast(msg, ms = 2600) { $$('.toast').forEach(x => x.remove()); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function haceTxt(iso) {
+  if (!iso) return 'nunca'; const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return `hace ${s} s`; if (s < 3600) return `hace ${Math.round(s/60)} min`;
+  if (s < 86400) return `hace ${Math.round(s/3600)} h`; return `hace ${Math.round(s/86400)} días`;
+}
+/* velocidades MikroTik: "3M/5M" o "3000000/5000000"  (subida/bajada del cliente) */
+function bits(v) { v = String(v || '').trim(); if (!v) return 0; const m = v.match(/^([\d.]+)\s*([kKmMgG]?)/); if (!m) return 0; const mul = {k:1e3,m:1e6,g:1e9}[m[2].toLowerCase()] || 1; return parseFloat(m[1]) * mul; }
+function rateTxt(v) { const b = bits(v); if (!b) return '∞'; if (b >= 1e6) return +(b/1e6).toFixed(2) + 'M'; if (b >= 1e3) return Math.round(b/1e3) + 'k'; return String(b); }
+function planTxt(ml) { if (!ml || ml === '0/0') return 'Sin límite'; const [u, d] = ml.split('/'); return `↑${rateTxt(u)} ↓${rateTxt(d)}`; }
+const mbps = v => { const b = bits(v); return b ? +(b/1e6).toFixed(3) : ''; };
+const toRos = x => { x = parseFloat(x); if (!x || x <= 0) return '0'; return x >= 1 && Number.isInteger(x) ? `${x}M` : `${Math.round(x*1000)}k`; };
+
+/* ======================= estado ======================= */
+const C = window.WISP_CONFIG || {};
+let sb = null;
+const S = { cfg:null, clientes:[], est:{}, router:null, view:'resumen', filtro:'todos', q:'', pagMes: mesISO(), cobradoMes:0 };
+
+/* ======================= arranque / auth ======================= */
+async function init() {
+  if (!C.SUPABASE_URL || C.SUPABASE_URL.includes('SU-PROYECTO') || !window.supabase) {
+    $('#vLogin').classList.remove('hide'); $('#cfgWarn').classList.remove('hide'); return;
+  }
+  sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) start(); else $('#vLogin').classList.remove('hide');
+}
+$('#fLogin').addEventListener('submit', async e => {
+  e.preventDefault(); if (!sb) return;
+  $('#lBtn').disabled = true; $('#lErr').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+  $('#lBtn').disabled = false;
+  if (error) { $('#lErr').textContent = 'No se pudo ingresar: ' + error.message; return; }
+  $('#vLogin').classList.add('hide'); start();
+});
+$('#bLogout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('#bRefresh').onclick = () => loadAll().then(() => toast('Actualizado'));
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) go(b.dataset.v); });
+
+async function start() {
+  $('#vApp').classList.remove('hide');
+  await loadAll();
+  if (!S.cfg) {
+    $('main').innerHTML = `<div class="alert a-bad">Su usuario inició sesión pero <b>no está autorizado</b>.
+      Agregue su correo a la tabla <span class="mono">admins</span> en Supabase (vea la guía, paso 2).</div>`;
+    return;
+  }
+  setInterval(refreshRouter, 60000);
+}
+function go(v) {
+  S.view = v;
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $$('main > section').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
+  render();
+}
+
+/* ======================= datos ======================= */
+async function q(p) { const { data, error } = await p; if (error) { console.error(error); toast('Error: ' + error.message, 4500); throw error; } return data; }
+async function loadAll() {
+  const ini = S.pagMes + '-01', fin = addMes(S.pagMes, 1) + '-01';
+  const mIni = mesISO() + '-01', mFin = addMes(mesISO(), 1) + '-01';
+  const [cfg, cli, est, rt, cob] = await Promise.all([
+    q(sb.from('config').select('*').eq('id', 1).maybeSingle()),
+    q(sb.from('clientes').select('*').eq('eliminado', false).order('nombre')),
+    q(sb.from('v_estado_clientes').select('*')),
+    q(sb.from('router_estado').select('*').eq('id', 1).maybeSingle()),
+    q(sb.from('pagos').select('monto').gte('fecha', mIni).lt('fecha', mFin)),
+  ]);
+  S.cfg = cfg; S.clientes = cli || []; S.router = rt;
+  S.est = Object.fromEntries((est || []).map(e => [e.id, e]));
+  S.cobradoMes = (cob || []).reduce((a, p) => a + Number(p.monto), 0);
+  if (cfg) { MON = cfg.moneda || 'Q'; $('#hNeg').textContent = cfg.negocio || 'Panel WISP'; document.title = (cfg.negocio || 'Panel') + ' · WISP'; }
+  routerBadge(); render();
+}
+async function refreshRouter() {
+  try {
+    const [rt, est] = await Promise.all([
+      q(sb.from('router_estado').select('*').eq('id', 1).maybeSingle()),
+      q(sb.from('clientes').select('id,rev,rev_aplicada,sync_error,eliminado').eq('eliminado', false)),
+    ]);
+    S.router = rt;
+    const m = Object.fromEntries(est.map(x => [x.id, x]));
+    S.clientes.forEach(c => { if (m[c.id]) Object.assign(c, m[c.id]); });
+    routerBadge();
+    if (!document.querySelector('.ov') && ['router','clientes','resumen'].includes(S.view)) render();
+  } catch (e) {}
+}
+const RD = () => (S.router && S.router.datos) || {};
+const routerOnline = () => S.router && (Date.now() - new Date(S.router.actualizado).getTime()) < 6 * 60000 && RD().identity !== undefined;
+function routerBadge() {
+  const b = $('#hRouter');
+  if (!S.router || RD().identity === undefined) { b.className = 'badge b-mut'; b.textContent = 'Router: sin conectar'; return; }
+  b.className = 'badge ' + (routerOnline() ? 'b-ok' : 'b-bad');
+  b.textContent = routerOnline() ? 'Router en línea' : 'Router sin contacto · ' + haceTxt(S.router.actualizado);
+}
+const leaseDe = ip => (RD().leases || []).find(l => l.ip === ip);
+function estadoCli(c) {
+  const e = S.est[c.id] || {};
+  if (c.exento) return { k:'exento', html:'<span class="badge b-mut">Exento</span>' };
+  if (e.en_corte) return { k:'corte', html:`<span class="badge b-bad">Suspendido${e.deuda > 0 ? ' · ' + money(e.deuda) : ''}</span>` };
+  if (e.meses_pendientes > 0) return { k:'deuda', html:`<span class="badge b-warn">Debe ${money(e.deuda)} · ${e.meses_pendientes}m</span>` };
+  return { k:'ok', html:'<span class="badge b-ok">Al día</span>' };
+}
+function syncCli(c) {
+  if (!c.sincronizar) return '<span class="badge b-mut" title="El panel no toca su queue/lease">manual</span>';
+  if (c.sync_error) return `<span class="badge b-bad" title="${esc(c.sync_error)}">error</span>`;
+  if (c.rev > c.rev_aplicada) return '<span class="badge b-info" title="Se aplicará en la próxima sincronización (≤2 min)">pendiente</span>';
+  return '<span class="badge b-ok">✓</span>';
+}
+
+/* ======================= render ======================= */
+function render() {
+  if (!S.cfg) return;
+  ({ resumen: rResumen, clientes: rClientes, pagos: rPagos, router: rRouter, ajustes: rAjustes })[S.view]();
+}
+
+function rResumen() {
+  const cl = S.clientes; const ests = cl.map(c => ({ c, e: S.est[c.id] || {} }));
+  const deudores = ests.filter(x => x.e.meses_pendientes > 0 && !x.c.exento).sort((a, b) => b.e.deuda - a.e.deuda);
+  const porCobrar = deudores.reduce((a, x) => a + Number(x.e.deuda), 0);
+  const cortes = ests.filter(x => x.e.en_corte).length;
+  const enLinea = cl.filter(c => (leaseDe(c.ip) || {}).status === 'bound').length;
+  const warn = [];
+  if (!S.cfg.aviso_url) warn.push('Falta la <b>URL de la página de aviso</b> en Ajustes.');
+  if (!S.router || RD().identity === undefined) warn.push('El MikroTik aún no se ha conectado. Instálelo desde <b>Ajustes y MikroTik</b>.');
+  else if (!routerOnline()) warn.push(`El MikroTik no sincroniza desde ${haceTxt(S.router.actualizado)}. Revise su internet o el scheduler <span class="mono">wisp-sync</span>.`);
+  $('#v-resumen').innerHTML = `
+    ${warn.map(w => `<div class="alert a-warn">${w}</div>`).join('')}
+    <div class="grid kpis">
+      <div class="kpi"><small>Clientes</small><b>${cl.length}</b></div>
+      <div class="kpi"><small>En línea ahora</small><b>${RD().leases ? enLinea : '—'}</b></div>
+      <div class="kpi"><small>Con pago pendiente</small><b style="color:var(--warn)">${deudores.length}</b></div>
+      <div class="kpi"><small>Por cobrar</small><b>${money(porCobrar)}</b></div>
+      <div class="kpi"><small>Cobrado en ${mesTxt(mesISO())}</small><b style="color:var(--ok)">${money(S.cobradoMes)}</b></div>
+      <div class="kpi"><small>Suspendidos</small><b style="color:var(--bad)">${cortes}</b></div>
+    </div>
+    <div class="row" style="margin-bottom:12px"><h3 style="margin:0">Pagos pendientes</h3><div class="sp"></div>
+      <button class="btn pri" onclick="modalPago()">+ Registrar pago</button></div>
+    ${deudores.length ? `<div class="tw"><table><thead><tr><th>Cliente</th><th class="hide-m">IP</th><th>Meses</th><th class="n">Deuda</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${deudores.map(({ c, e }) => `<tr><td><b>${esc(c.nombre)}</b>${c.telefono ? `<div class="mut" style="font-size:12.5px">${esc(c.telefono)}</div>` : ''}</td>
+        <td class="mono hide-m">${esc(e.ip)}</td><td>${e.meses_pendientes}</td><td class="n"><b>${money(e.deuda)}</b></td>
+        <td>${estadoCli(c).html}</td><td><button class="btn sm pri" onclick="modalPago('${c.id}')">Cobrar</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="card empty">🎉 Todos los clientes están al día.</div>'}`;
+}
+
+function rClientes() {
+  const qq = S.q.toLowerCase();
+  const list = S.clientes.filter(c => {
+    const k = estadoCli(c).k;
+    if (S.filtro === 'deuda' && k !== 'deuda' && k !== 'corte') return false;
+    if (S.filtro === 'ok' && k !== 'ok') return false;
+    if (S.filtro === 'corte' && k !== 'corte') return false;
+    if (S.filtro === 'error' && !(c.sync_error || c.rev > c.rev_aplicada)) return false;
+    return !qq || [c.nombre, c.ip, c.mac, c.telefono, c.direccion].join(' ').toLowerCase().includes(qq);
+  });
+  const chips = [['todos','Todos'],['deuda','Con deuda'],['ok','Al día'],['corte','Suspendidos'],['error','Sync pendiente/error']];
+  $('#v-clientes').innerHTML = `
+    <div class="row" style="margin-bottom:12px"><h2 style="margin:0">Clientes <span class="mut" style="font-weight:500">(${S.clientes.length})</span></h2><div class="sp"></div>
+      <button class="btn pri" onclick="modalCliente()">+ Nuevo cliente</button></div>
+    <div class="row" style="margin-bottom:12px">
+      <input id="cq" placeholder="Buscar nombre, IP, MAC, teléfono…" value="${esc(S.q)}" style="max-width:320px">
+      <div class="chips">${chips.map(([k, t]) => `<button class="chip ${S.filtro === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
+    </div>
+    ${list.length ? `<div class="tw"><table><thead><tr><th>Cliente</th><th>IP</th><th class="hide-m">Plan</th><th class="n hide-m">Mensual</th><th>Estado</th><th class="hide-m">Router</th><th></th></tr></thead><tbody>
+    ${list.map(c => { const l = leaseDe(c.ip); return `<tr>
+      <td style="cursor:pointer" onclick="modalCliente('${c.id}')"><b style="color:var(--pri)">${esc(c.nombre)}</b><div class="mut" style="font-size:12.5px">Paga día ${c.dia_pago}${c.telefono ? ' · ' + esc(c.telefono) : ''}</div></td>
+      <td class="mono"><span class="dot ${l && l.status === 'bound' ? 'on' : ''}" title="${l ? esc(l.status) : 'sin lease'}"></span>${esc(c.ip)}</td>
+      <td class="hide-m">${planTxt(c.max_limit)}</td><td class="n hide-m">${money(c.mensualidad)}</td>
+      <td>${estadoCli(c).html}</td><td class="hide-m">${syncCli(c)}</td>
+      <td style="white-space:nowrap"><button class="btn sm" onclick="modalPago('${c.id}')">Pago</button>
+        <button class="btn sm" onclick="modalCliente('${c.id}')">Editar</button></td></tr>`; }).join('')}
+    </tbody></table></div>` : '<div class="card empty">No hay clientes con ese filtro.</div>'}`;
+  $('#cq').addEventListener('input', debounce(e => { S.q = e.target.value; rClientes(); $('#cq').focus(); $('#cq').setSelectionRange(S.q.length, S.q.length); }));
+  $$('#v-clientes .chip').forEach(b => b.onclick = () => { S.filtro = b.dataset.f; rClientes(); });
+}
+
+async function rPagos() {
+  const el = $('#v-pagos');
+  el.innerHTML = `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">Pagos</h2><div class="sp"></div>
+    <input type="month" id="pm" value="${S.pagMes}" style="width:auto">
+    <button class="btn" id="pcsv">Exportar CSV</button>
+    <button class="btn pri" onclick="modalPago()">+ Registrar pago</button></div><div id="plist"><div class="card empty">Cargando…</div></div>`;
+  $('#pm').onchange = e => { S.pagMes = e.target.value || mesISO(); rPagos(); };
+  const ini = S.pagMes + '-01', fin = addMes(S.pagMes, 1) + '-01';
+  const rows = await q(sb.from('pagos').select('*, clientes(nombre, ip)').gte('fecha', ini).lt('fecha', fin).order('fecha', { ascending: false }).order('creado', { ascending: false }));
+  if (S.view !== 'pagos') return;
+  const total = rows.reduce((a, p) => a + Number(p.monto), 0);
+  $('#plist').innerHTML = rows.length ? `
+    <div class="grid kpis" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">
+      <div class="kpi"><small>Pagos en ${mesTxt(S.pagMes)}</small><b>${rows.length}</b></div>
+      <div class="kpi"><small>Total recibido</small><b style="color:var(--ok)">${money(total)}</b></div></div>
+    <div class="tw"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Mes cubierto</th><th class="hide-m">Método</th><th class="n">Monto</th><th></th></tr></thead><tbody>
+    ${rows.map(p => `<tr><td>${fechaTxt(p.fecha)}</td><td><b>${esc(p.clientes?.nombre || '—')}</b>${p.nota ? `<div class="mut" style="font-size:12.5px">${esc(p.nota)}</div>` : ''}</td>
+      <td>${mesTxt(p.periodo)}</td><td class="hide-m">${esc(p.metodo)}</td><td class="n">${money(p.monto)}</td>
+      <td style="white-space:nowrap"><button class="btn sm" data-rec="${p.id}">Recibo</button> <button class="btn sm bad" data-del="${p.id}">✕</button></td></tr>`).join('')}
+    </tbody></table></div>` : `<div class="card empty">No hay pagos registrados en ${mesTxt(S.pagMes)}.</div>`;
+  $$('#plist [data-del]').forEach(b => b.onclick = async () => {
+    if (!confirm('¿Eliminar este pago? La deuda del cliente se recalculará.')) return;
+    await q(sb.from('pagos').delete().eq('id', b.dataset.del)); toast('Pago eliminado'); await loadAll();
+  });
+  $$('#plist [data-rec]').forEach(b => b.onclick = () => { const p = rows.find(r => r.id === b.dataset.rec);
+    imprimirRecibo({ nombre: p.clientes?.nombre, ip: p.clientes?.ip, fecha: p.fecha, metodo: p.metodo, nota: p.nota, items: [{ periodo: p.periodo, monto: p.monto }] }); });
+  $('#pcsv').onclick = () => {
+    const lines = [['fecha','cliente','ip','periodo','monto','metodo','nota']].concat(rows.map(p => [p.fecha, p.clientes?.nombre, p.clientes?.ip, p.periodo.slice(0,7), p.monto, p.metodo, p.nota]));
+    const csv = '﻿' + lines.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    descargar(`pagos-${S.pagMes}.csv`, csv, 'text/csv');
+  };
+}
+
+function rRouter() {
+  const d = RD(); const el = $('#v-router');
+  if (!S.router || d.identity === undefined) {
+    el.innerHTML = `<h2>Router</h2><div class="card empty">El MikroTik todavía no ha enviado datos.<br>Genere el instalador en <b>Ajustes y MikroTik</b> y ejecútelo en el RB.</div>`; return;
+  }
+  const porIp = Object.fromEntries(S.clientes.map(c => [c.ip, c]));
+  const porId = Object.fromEntries(S.clientes.map(c => [c.id, c]));
+  const leases = (d.leases || []).slice().sort((a, b) => ipNum(a.ip) - ipNum(b.ip));
+  const queues = d.queues || [];
+  const qIp = q => (String(q.target).split(/[;,]/)[0] || '').split('/')[0];
+  const qCli = q => { const m = String(q.comment || '').match(/^wisp:([0-9a-f-]{36})/); return (m && porId[m[1]]) || porIp[qIp(q)]; };
+  const sinCliente = queues.filter(q => !qCli(q) && IPRE.test(qIp(q)));
+  el.innerHTML = `
+    <h2>Router</h2>
+    <div class="grid kpis">
+      <div class="kpi"><small>Equipo</small><b style="font-size:17px">${esc(d.identity)}</b><small>${esc(d.board || '')}</small></div>
+      <div class="kpi"><small>RouterOS</small><b style="font-size:17px">${esc(d.version)}</b></div>
+      <div class="kpi"><small>Encendido</small><b style="font-size:17px">${esc(d.uptime)}</b></div>
+      <div class="kpi"><small>CPU</small><b style="font-size:17px">${esc(d.cpu)}%</b></div>
+      <div class="kpi"><small>Última sincronización</small><b style="font-size:17px">${haceTxt(S.router.actualizado)}</b></div>
+    </div>
+    <div class="row" style="margin:18px 0 10px"><h3 style="margin:0">Leases DHCP (${leases.length})</h3></div>
+    <div class="tw"><table><thead><tr><th>IP</th><th>MAC</th><th class="hide-m">Equipo</th><th>Estado</th><th>Tipo</th><th>Cliente</th></tr></thead><tbody>
+    ${leases.map(l => { const c = porIp[l.ip]; return `<tr><td class="mono">${esc(l.ip)}</td><td class="mono">${esc(l.mac)}</td>
+      <td class="hide-m">${esc(l.host || l.comment || '')}</td>
+      <td><span class="dot ${l.status === 'bound' ? 'on' : ''}"></span>${esc(l.status)}</td>
+      <td>${l.dynamic === 'true' ? '<span class="badge b-warn" title="La IP puede cambiar">dinámico</span>' : '<span class="badge b-ok">estático</span>'}</td>
+      <td>${c ? `<b>${esc(c.nombre)}</b>` : `<button class="btn sm" data-nl="${esc(l.ip)}">+ Crear cliente</button>`}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">Sin leases</td></tr>'}
+    </tbody></table></div>
+    <div class="row" style="margin:22px 0 10px"><h3 style="margin:0">Simple queues (${queues.length})</h3><div class="sp"></div>
+      ${sinCliente.length ? `<button class="btn" id="impAll">Importar ${sinCliente.length} sin cliente</button>` : ''}</div>
+    <div class="tw"><table><thead><tr><th>Nombre</th><th>Target</th><th>Límite</th><th class="hide-m">Uso actual</th><th>Cliente</th></tr></thead><tbody>
+    ${queues.map((qq, i) => { const c = qCli(qq); return `<tr${qq.disabled === 'true' ? ' style="opacity:.55"' : ''}><td><b>${esc(qq.name)}</b></td><td class="mono">${esc(qq.target)}</td>
+      <td>${planTxt(qq.max)}</td><td class="hide-m mono">${qq.rate ? planTxt(qq.rate).replace('Sin límite', '0') : ''}</td>
+      <td>${c ? esc(c.nombre) : IPRE.test(qIp(qq)) ? `<button class="btn sm" data-nq="${i}">Importar</button>` : '<span class="mut">—</span>'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">Sin queues</td></tr>'}
+    </tbody></table></div>
+    <p class="hint">Los datos se actualizan cada 2 minutos desde el MikroTik. Los cambios hechos aquí se aplican en la siguiente sincronización.</p>`;
+  $$('[data-nl]').forEach(b => b.onclick = () => { const l = leaseDe(b.dataset.nl); const qq = queues.find(x => qIp(x) === l.ip);
+    modalCliente(null, { ip: l.ip, mac: l.mac, nombre: l.host || l.comment || '', max_limit: qq ? qq.max : '', queue_nombre: qq ? qq.name : '' }); });
+  $$('[data-nq]').forEach(b => b.onclick = () => { const qq = queues[+b.dataset.nq]; const ip = qIp(qq); const l = leaseDe(ip);
+    modalCliente(null, { ip, mac: l ? l.mac : '', nombre: qq.name, max_limit: qq.max, queue_nombre: qq.name }); });
+  const ia = $('#impAll'); if (ia) ia.onclick = async () => {
+    if (!confirm(`Se crearán ${sinCliente.length} clientes con mensualidad 0 a partir de las queues existentes (luego puede editarlos). ¿Continuar?`)) return;
+    const rows = sinCliente.map(qq => { const ip = qIp(qq); const l = leaseDe(ip);
+      return { nombre: qq.name, ip, mac: l ? normMac(l.mac) : '', queue_nombre: slug(qq.name), max_limit: normMax(qq.max), mensualidad: 0 }; });
+    await q(sb.from('clientes').insert(rows)); toast(`${rows.length} clientes importados`); await loadAll();
+  };
+}
+const ipNum = ip => String(ip).split('.').reduce((a, n) => a * 256 + (+n || 0), 0);
+const normMax = ml => { if (!ml || ml === '0/0') return ''; const [u, d] = ml.split('/'); return `${toRos(mbps(u))}/${toRos(mbps(d))}`; };
+
+/* ======================= modal genérico ======================= */
+function modal(html, onMount) {
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = `<div class="modal">${html}</div>`;
+  ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
+  const close = () => ov.remove();
+  $('#modalHost').appendChild(ov); onMount && onMount(ov.firstElementChild, close); return close;
+}
+
+/* ======================= cliente ======================= */
+function modalCliente(id, pre = {}) {
+  const c = id ? S.clientes.find(x => x.id === id) : Object.assign({ nombre:'', telefono:'', direccion:'', ip:'', mac:'', queue_nombre:'', max_limit:'',
+    mensualidad:'', dia_pago:1, inicio: mesISO() + '-01', aviso_activo:true, exento:false, suspendido:false, sincronizar:true, notas:'' }, pre);
+  const [up, down] = (c.max_limit || '').split('/');
+  const leases = (RD().leases || []);
+  modal(`
+    <h3>${id ? 'Editar cliente' : 'Nuevo cliente'}</h3>
+    ${id && c.sync_error ? `<div class="alert a-bad">Error del router: ${esc(c.sync_error)}. Corrija y guarde para reintentar.</div>` : ''}
+    <div class="f"><label>Nombre del cliente *</label><input id="cN" value="${esc(c.nombre)}" required></div>
+    <div class="f2"><div class="f"><label>Teléfono</label><input id="cT" value="${esc(c.telefono)}"></div>
+      <div class="f"><label>Dirección / referencia</label><input id="cD" value="${esc(c.direccion)}"></div></div>
+    ${leases.length ? `<div class="f"><label>Tomar IP y MAC de un equipo conectado</label><select id="cL"><option value="">— elegir lease —</option>
+      ${leases.map(l => `<option value="${esc(l.ip)}|${esc(l.mac)}">${esc(l.ip)} · ${esc(l.host || l.comment || 's/n')} · ${esc(l.mac)}${l.dynamic === 'true' ? ' (dinámico)' : ''}</option>`).join('')}</select></div>` : ''}
+    <div class="f2"><div class="f"><label>IP *</label><input id="cI" class="mono" value="${esc(c.ip)}" placeholder="192.168.88.10"></div>
+      <div class="f"><label>MAC del CPE</label><input id="cM" class="mono" value="${esc(c.mac)}" placeholder="AA:BB:CC:DD:EE:FF"><div class="hint">Con MAC, el router fija la IP (lease estático).</div></div></div>
+    <div class="f3"><div class="f"><label>Subida (Mbps)</label><input id="cU" type="number" step="0.1" min="0" value="${mbps(up)}"></div>
+      <div class="f"><label>Bajada (Mbps)</label><input id="cB" type="number" step="0.1" min="0" value="${mbps(down)}"></div>
+      <div class="f"><label>Nombre de queue</label><input id="cQ" class="mono" value="${esc(c.queue_nombre)}" placeholder="auto"></div></div>
+    <div class="f3"><div class="f"><label>Mensualidad (${esc(MON)})</label><input id="cP" type="number" step="0.01" min="0" value="${esc(c.mensualidad)}"></div>
+      <div class="f"><label>Día de pago</label><input id="cDia" type="number" min="1" max="28" value="${esc(c.dia_pago)}"></div>
+      <div class="f"><label>Cobrar desde</label><input id="cIni" type="month" value="${esc(String(c.inicio).slice(0,7))}"></div></div>
+    <label class="chk"><input type="checkbox" id="cA" ${c.aviso_activo ? 'checked' : ''}> Mostrar aviso en el navegador si tiene pagos pendientes</label>
+    <label class="chk"><input type="checkbox" id="cS" ${c.suspendido ? 'checked' : ''}> Suspender servicio ahora (corte manual)</label>
+    <label class="chk"><input type="checkbox" id="cE" ${c.exento ? 'checked' : ''}> Exento de cobro (no genera deuda)</label>
+    <label class="chk"><input type="checkbox" id="cY" ${c.sincronizar ? 'checked' : ''}> Crear/actualizar su queue y lease en el MikroTik</label>
+    <div class="f" style="margin-top:8px"><label>Notas</label><textarea id="cNo" rows="2">${esc(c.notas)}</textarea></div>
+    <div id="cErr" class="hint" style="color:var(--bad)"></div>
+    <div class="mfoot">${id ? '<button class="btn bad" id="cDel" style="margin-right:auto">Eliminar</button>' : ''}
+      <button class="btn" id="cCan">Cancelar</button><button class="btn pri" id="cOk">Guardar</button></div>`,
+  (m, close) => {
+    $('#cCan', m).onclick = close;
+    const L = $('#cL', m); if (L) L.onchange = () => { if (!L.value) return; const [ip, mac] = L.value.split('|'); $('#cI', m).value = ip; $('#cM', m).value = mac;
+      const l = leaseDe(ip); if (!$('#cN', m).value && l) $('#cN', m).value = l.host || ''; };
+    $('#cOk', m).onclick = async () => {
+      const nombre = $('#cN', m).value.trim(), ip = $('#cI', m).value.trim(), mac = normMac($('#cM', m).value);
+      const err = t => { $('#cErr', m).textContent = t; };
+      if (!nombre) return err('Escriba el nombre.');
+      if (!IPRE.test(ip)) return err('IP no válida.');
+      if (mac && !MACRE.test(mac)) return err('MAC no válida (formato AA:BB:CC:DD:EE:FF).');
+      const otro = S.clientes.find(x => x.ip === ip && x.id !== id); if (otro) return err(`La IP ya pertenece a ${otro.nombre}.`);
+      const u = $('#cU', m).value, b = $('#cB', m).value;
+      const row = {
+        nombre, ip, mac, telefono: $('#cT', m).value.trim(), direccion: $('#cD', m).value.trim(),
+        queue_nombre: slug($('#cQ', m).value.trim() || nombre),
+        max_limit: (u || b) ? `${toRos(u)}/${toRos(b)}` : '',
+        mensualidad: Number($('#cP', m).value || 0), dia_pago: Math.min(28, Math.max(1, parseInt($('#cDia', m).value) || 1)),
+        inicio: ($('#cIni', m).value || mesISO()) + '-01',
+        aviso_activo: $('#cA', m).checked, suspendido: $('#cS', m).checked, exento: $('#cE', m).checked,
+        sincronizar: $('#cY', m).checked, notas: $('#cNo', m).value.trim(),
+      };
+      $('#cOk', m).disabled = true;
+      try {
+        if (id) await q(sb.from('clientes').update(row).eq('id', id)); else await q(sb.from('clientes').insert(row));
+        close(); toast(row.sincronizar ? 'Guardado · el router lo aplicará en ≤2 min' : 'Guardado'); await loadAll();
+      } catch (e) { $('#cOk', m).disabled = false; err(e.message.includes('clientes_ip_activa') ? 'Esa IP ya está asignada.' : e.message); }
+    };
+    const del = $('#cDel', m); if (del) del.onclick = () => { close(); modalEliminar(c); };
+  });
+}
+function modalEliminar(c) {
+  modal(`<h3>Eliminar a ${esc(c.nombre)}</h3>
+    <p>El historial de pagos se conserva. ¿Qué hacer en el MikroTik?</p>
+    <div class="mfoot" style="justify-content:stretch;flex-direction:column">
+      <button class="btn bad" id="dR">Eliminar y quitar su queue y lease del router</button>
+      <button class="btn" id="dS">Eliminar del panel, dejar el router como está</button>
+      <button class="btn" id="dC">Cancelar</button></div>`, (m, close) => {
+    $('#dC', m).onclick = close;
+    $('#dR', m).onclick = async () => { await q(sb.from('clientes').update({ borrar: true, sincronizar: true }).eq('id', c.id)); close(); toast('Se quitará del router en ≤2 min'); await loadAll(); };
+    $('#dS', m).onclick = async () => { await q(sb.from('clientes').update({ eliminado: true, sincronizar: false }).eq('id', c.id)); close(); toast('Cliente eliminado'); await loadAll(); };
+  });
+}
+
+/* ======================= pagos ======================= */
+async function modalPago(cid) {
+  const cls = S.clientes.filter(c => !c.borrar);
+  if (!cls.length) return toast('Primero agregue clientes');
+  modal(`<h3>Registrar pago</h3>
+    <div class="f"><label>Cliente</label><select id="pC">${cls.map(c => `<option value="${c.id}" ${c.id === cid ? 'selected' : ''}>${esc(c.nombre)} · ${esc(c.ip)}</option>`).join('')}</select></div>
+    <div id="pInfo"></div>
+    <div class="f"><label>Meses que paga</label><div class="months" id="pMeses"><div class="empty">Cargando…</div></div></div>
+    <div class="f3"><div class="f"><label>Monto total (${esc(MON)})</label><input id="pM" type="number" step="0.01" min="0"></div>
+      <div class="f"><label>Fecha</label><input id="pF" type="date" value="${hoyISO()}"></div>
+      <div class="f"><label>Método</label><select id="pMe"><option>Efectivo</option><option>Depósito</option><option>Transferencia</option><option>Otro</option></select></div></div>
+    <div class="f"><label>Nota / No. de boleta</label><input id="pN"></div>
+    <label class="chk"><input type="checkbox" id="pR" checked> Mostrar recibo para imprimir</label>
+    <div id="pErr" class="hint" style="color:var(--bad)"></div>
+    <div class="mfoot"><button class="btn" id="pCan">Cancelar</button><button class="btn pri" id="pOk">Guardar pago</button></div>`,
+  async (m, close) => {
+    $('#pCan', m).onclick = close;
+    let meses = [];
+    const recalc = () => { const tot = $$('#pMeses input:checked', m).reduce((a, i) => a + meses[+i.value].saldo, 0); $('#pM', m).value = tot ? tot.toFixed(2) : ''; };
+    const cargar = async () => {
+      const c = S.clientes.find(x => x.id === $('#pC', m).value); const e = S.est[c.id] || {};
+      $('#pInfo', m).innerHTML = `<div class="alert ${e.meses_pendientes > 0 ? 'a-warn' : 'a-info'}">Mensualidad ${money(c.mensualidad)} · paga el día ${c.dia_pago}.
+        ${e.meses_pendientes > 0 ? `<b>Debe ${money(e.deuda)}</b> (${e.meses_pendientes} ${e.meses_pendientes == 1 ? 'mes' : 'meses'}).` : 'Al día.'}</div>`;
+      const pg = await q(sb.from('pagos').select('periodo,monto').eq('cliente_id', c.id));
+      const pag = {}; pg.forEach(p => { const k = p.periodo.slice(0,7); pag[k] = (pag[k] || 0) + Number(p.monto); });
+      meses = []; const ini = String(c.inicio).slice(0,7), fin = addMes(mesISO(), 3);
+      const venc = new Set(); (await q(sb.from('v_pendientes').select('periodo').eq('cliente_id', c.id))).forEach(v => venc.add(v.periodo.slice(0,7)));
+      for (let p = ini; p <= fin; p = addMes(p, 1)) {
+        const saldo = Math.max(0, Number(c.mensualidad) - (pag[p] || 0));
+        if (saldo > 0 || Number(c.mensualidad) === 0 && p === mesISO()) meses.push({ p, saldo: saldo || 0, pagado: pag[p] || 0, vencido: venc.has(p) });
+      }
+      meses = meses.slice(0, 18);
+      $('#pMeses', m).innerHTML = meses.map((x, i) => `<label><input type="checkbox" value="${i}" ${x.vencido ? 'checked' : ''}>
+        ${mesTxt(x.p)} ${x.vencido ? '<span class="badge b-warn">vencido</span>' : x.p === mesISO() ? '<span class="badge b-info">mes actual</span>' : ''}
+        ${x.pagado ? `<span class="mut" style="font-size:12px">abonado ${money(x.pagado)}</span>` : ''}<span class="sal">${money(x.saldo)}</span></label>`).join('')
+        || '<div class="empty">No hay meses pendientes.</div>';
+      if (!$$('#pMeses input:checked', m).length && meses.length) $('#pMeses input', m).checked = true;
+      $$('#pMeses input', m).forEach(i => i.onchange = recalc); recalc();
+    };
+    $('#pC', m).onchange = cargar; await cargar();
+    $('#pOk', m).onclick = async () => {
+      const c = S.clientes.find(x => x.id === $('#pC', m).value);
+      const sel = $$('#pMeses input:checked', m).map(i => meses[+i.value]);
+      let rest = Number($('#pM', m).value || 0);
+      if (!sel.length) return $('#pErr', m).textContent = 'Marque al menos un mes.';
+      if (rest <= 0) return $('#pErr', m).textContent = 'Escriba el monto.';
+      const items = [];
+      sel.forEach((x, i) => { const last = i === sel.length - 1; const v = last ? rest : Math.min(rest, x.saldo || rest); if (v > 0) { items.push({ periodo: x.p + '-01', monto: +v.toFixed(2) }); rest -= v; } });
+      const base = { cliente_id: c.id, fecha: $('#pF', m).value || hoyISO(), metodo: $('#pMe', m).value, nota: $('#pN', m).value.trim() };
+      $('#pOk', m).disabled = true;
+      try {
+        await q(sb.from('pagos').insert(items.map(it => Object.assign({}, base, it))));
+        close(); toast('Pago registrado · el aviso se quita en ≤2 min'); await loadAll();
+        if ($('#pR', m).checked) imprimirRecibo({ nombre: c.nombre, ip: c.ip, fecha: base.fecha, metodo: base.metodo, nota: base.nota, items });
+      } catch (e) { $('#pOk', m).disabled = false; }
+    };
+  });
+}
+function imprimirRecibo(r) {
+  const tot = r.items.reduce((a, x) => a + Number(x.monto), 0);
+  const html = `<div style="text-align:center"><b style="font-size:15px">${esc(S.cfg.negocio)}</b><br>${esc(S.cfg.telefono || '')}<br><br><b>RECIBO DE PAGO</b></div><br>
+    <table style="width:100%"><tr><td>Fecha:</td><td style="text-align:right">${fechaTxt(r.fecha)}</td></tr>
+    <tr><td>Cliente:</td><td style="text-align:right">${esc(r.nombre)}</td></tr>
+    <tr><td>IP:</td><td style="text-align:right">${esc(r.ip || '')}</td></tr></table><hr>
+    <table style="width:100%">${r.items.map(x => `<tr><td>Internet ${mesTxt(x.periodo)}</td><td style="text-align:right">${money(x.monto)}</td></tr>`).join('')}</table><hr>
+    <table style="width:100%"><tr><td><b>TOTAL</b></td><td style="text-align:right"><b>${money(tot)}</b></td></tr>
+    <tr><td>Método:</td><td style="text-align:right">${esc(r.metodo)}</td></tr></table>
+    ${r.nota ? `<p>${esc(r.nota)}</p>` : ''}<br><div style="text-align:center">¡Gracias por su pago!</div>`;
+  $('#recibo').innerHTML = html;
+  modal(`<h3>Recibo</h3><div style="border:1px dashed var(--line);border-radius:12px;padding:14px;max-width:320px;margin:0 auto">${html}</div>
+    <div class="mfoot"><button class="btn" id="rC">Cerrar</button><button class="btn pri" id="rP">Imprimir</button></div>`,
+    (m, close) => { $('#rC', m).onclick = close; $('#rP', m).onclick = () => window.print(); });
+}
+
+/* ======================= ajustes y MikroTik ======================= */
+function rAjustes() {
+  const c = S.cfg; const sugerida = new URL('aviso.html', location.href).href;
+  const firstIp = ((RD().leases || [])[0] || {}).ip;
+  const lanGuess = firstIp ? firstIp.split('.').slice(0, 3).join('.') + '.0/24' : '192.168.88.0/24';
+  $('#v-ajustes').innerHTML = `
+    <h2>Ajustes</h2>
+    <div class="card">
+      <h3>Negocio y aviso</h3>
+      <div class="f2"><div class="f"><label>Nombre del negocio</label><input id="sN" value="${esc(c.negocio)}"></div>
+        <div class="f"><label>Moneda</label><input id="sMo" value="${esc(c.moneda)}" maxlength="4"></div></div>
+      <div class="f2"><div class="f"><label>Teléfono para pagos</label><input id="sT" value="${esc(c.telefono)}"></div>
+        <div class="f"><label>WhatsApp (con código de país, ej. 50255551234)</label><input id="sW" value="${esc(c.whatsapp)}"></div></div>
+      <div class="f"><label>Mensaje del aviso</label><textarea id="sMsg" rows="2">${esc(c.mensaje_aviso)}</textarea></div>
+      <div class="f3"><div class="f"><label>Repetir aviso cada (min)</label><input id="sI" type="number" min="5" max="1440" value="${c.intervalo_aviso_min}"></div>
+        <div class="f"><label>Días de gracia</label><input id="sG" type="number" min="0" max="60" value="${c.dias_gracia}"><div class="hint">Tras el día de pago, antes de avisar.</div></div>
+        <div class="f"><label>Corte automático (días)</label><input id="sC" type="number" min="0" max="90" value="${c.dias_corte}"><div class="hint">Días de aviso antes de suspender. 0 = nunca.</div></div></div>
+      <div class="f"><label>URL de la página de aviso</label><input id="sU" class="mono" value="${esc(c.aviso_url)}" placeholder="${esc(sugerida)}">
+        <div class="hint">Normalmente: <a href="#" id="sUs" class="mono">${esc(sugerida)}</a> · <a href="#" id="sUp">probar aviso</a></div></div>
+      <div class="row"><div class="sp"></div><button class="btn pri" id="sSave">Guardar ajustes</button></div>
+    </div>
+
+    <h2 style="margin-top:26px">Instalar en el MikroTik</h2>
+    <div class="card">
+      <ol style="margin:0 0 14px;padding-left:20px;line-height:1.7">
+        <li>Confirme la red de sus clientes y descargue el instalador.</li>
+        <li>WinBox → <b>Files</b> → arrastre <span class="mono">wisp-instalar.rsc</span>.</li>
+        <li>WinBox → <b>New Terminal</b> → escriba <span class="mono">/import wisp-instalar.rsc</span></li>
+        <li>En 1–2 minutos verá los datos en la pestaña <b>Router</b>.</li>
+      </ol>
+      <div class="f2"><div class="f"><label>Red LAN de clientes</label><input id="mLan" class="mono" value="${esc(lanGuess)}"></div>
+        <div class="f"><label>&nbsp;</label><button class="btn pri" id="mDl" style="width:100%">Descargar wisp-instalar.rsc</button></div></div>
+      <div class="row"><button class="btn sm" id="mCopy">Copiar solo el script wisp-sync</button>
+        <a class="btn sm" href="mikrotik/01-acceso-remoto.rsc" download>Descargar 01-acceso-remoto.rsc (VPN)</a></div>
+      <p class="hint">El instalador contiene la clave secreta del router: no lo publique en GitHub.</p>
+    </div>
+    <div class="card">
+      <h3>Clave secreta del router</h3>
+      <p class="hint" style="margin-top:0">El MikroTik la usa para hablar con el panel. Si la cambia, vuelva a instalar el script en el RB.</p>
+      <div class="row"><input class="mono" readonly value="${esc(c.router_secret)}" style="max-width:440px"><button class="btn bad" id="sRegen">Generar nueva</button></div>
+    </div>`;
+  $('#sUs').onclick = e => { e.preventDefault(); $('#sU').value = sugerida; };
+  $('#sUp').onclick = e => { e.preventDefault(); const cl = S.clientes[0]; window.open(($('#sU').value || sugerida) + (cl ? '?t=' + cl.id : ''), '_blank'); };
+  $('#sSave').onclick = async () => {
+    const row = { negocio: $('#sN').value.trim() || 'Mi Internet', moneda: $('#sMo').value.trim() || 'Q', telefono: $('#sT').value.trim(), whatsapp: $('#sW').value.replace(/\D/g, ''),
+      mensaje_aviso: $('#sMsg').value.trim(), intervalo_aviso_min: Math.min(1440, Math.max(5, parseInt($('#sI').value) || 120)),
+      dias_gracia: Math.min(60, Math.max(0, parseInt($('#sG').value) || 0)), dias_corte: Math.min(90, Math.max(0, parseInt($('#sC').value) || 0)), aviso_url: $('#sU').value.trim() };
+    if (row.aviso_url && !/^https:\/\//.test(row.aviso_url)) return toast('La URL del aviso debe empezar con https://');
+    await q(sb.from('config').update(row).eq('id', 1)); toast('Ajustes guardados'); await loadAll();
+  };
+  $('#sRegen').onclick = async () => {
+    if (!confirm('El MikroTik dejará de sincronizar hasta que instale el nuevo script. ¿Generar nueva clave?')) return;
+    const b = new Uint8Array(24); crypto.getRandomValues(b);
+    await q(sb.from('config').update({ router_secret: [...b].map(x => x.toString(16).padStart(2, '0')).join('') }).eq('id', 1));
+    toast('Nueva clave generada. Descargue e instale el instalador otra vez.'); await loadAll();
+  };
+  $('#mDl').onclick = async () => {
+    const lan = $('#mLan').value.trim();
+    if (!/^\d+\.\d+\.\d+\.\d+\/\d+$/.test(lan)) return toast('Red LAN no válida (ej. 192.168.88.0/24)');
+    if (!S.cfg.aviso_url) return toast('Primero guarde la URL de la página de aviso');
+    try { descargar('wisp-instalar.rsc', await generarInstalador(lan), 'text/plain'); }
+    catch (e) { toast('No se pudo generar: ' + e.message, 5000); }
+  };
+  $('#mCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(await scriptSync()); toast('Script copiado: péguelo en System > Scripts > wisp-sync'); }
+    catch (e) { toast('No se pudo copiar: ' + e.message, 5000); }
+  };
+}
+async function plantilla(n) { const r = await fetch('mikrotik/' + n, { cache: 'no-store' }); if (!r.ok) throw new Error('falta mikrotik/' + n); return r.text(); }
+async function scriptSync() {
+  return (await plantilla('wisp-sync.rsc')).replace('{{SB_URL}}', C.SUPABASE_URL.replace(/\/+$/, '')).replace('{{SB_KEY}}', C.SUPABASE_KEY).replace('{{SECRET}}', S.cfg.router_secret);
+}
+/* Escapa texto para un string de RouterOS y lo parte en líneas de continuación como hace /export */
+function rosString(src) {
+  const units = [];
+  for (const ch of src.replace(/\r\n/g, '\n')) {
+    if (ch === '\\') units.push('\\\\'); else if (ch === '"') units.push('\\"'); else if (ch === '$') units.push('\\$');
+    else if (ch === '?') units.push('\\3F'); else if (ch === '\n') units.push('\\r\\n'); else if (ch === '\t') units.push('\\t');
+    else if (ch.charCodeAt(0) < 32 || ch.charCodeAt(0) > 126) units.push('_'); else units.push(ch);
+  }
+  let out = '', line = 0;
+  // nunca se corta antes de un espacio: RouterOS ignora la sangria de la linea de continuacion
+  for (const u of units) { if (line + u.length > 76 && u !== ' ') { out += '\\\n    '; line = 0; } out += u; line += u.length; }
+  return '"' + out + '"';
+}
+async function generarInstalador(lan) {
+  const hostDe = u => new URL(u).hostname;
+  const mins = S.cfg.intervalo_aviso_min; const iv = `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}:00`;
+  const add = `/system script remove [find where name="wisp-sync"]\n/system script add name=wisp-sync policy=ftp,read,write,policy,test dont-require-permissions=no comment="wisp" source=${rosString(await scriptSync())}`;
+  return (await plantilla('02-wisp-setup.rsc'))
+    .replace('{{LAN_NET}}', lan).replace('{{AVISO_HOST}}', hostDe(S.cfg.aviso_url)).replace('{{SB_HOST}}', hostDe(C.SUPABASE_URL))
+    .replace('{{INTERVALO}}', iv).replace('#{{SCRIPT_ADD}}', () => add);
+}
+function descargar(nombre, texto, tipo) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto], { type: tipo + ';charset=utf-8' }));
+  a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+window.modalPago = modalPago; window.modalCliente = modalCliente;
+init();
+</script>
+</body>
+</html>

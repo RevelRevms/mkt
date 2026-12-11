@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aviso de pago</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--bg:#f3f5f9;--card:#fff;--tx:#18202e;--mut:#5d6779;--line:#e2e6ee;--acc:#d9480f;--ok:#2b8a3e;--btn:#1c64f2}
+  @media (prefers-color-scheme:dark){:root{--bg:#0f141c;--card:#18202c;--tx:#e8ecf3;--mut:#9aa4b5;--line:#2a3442;--acc:#ff8a4c;--ok:#69db7c;--btn:#4c8dff}}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;max-width:440px;width:100%;padding:28px 24px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+  .neg{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 14px}
+  h1{font-size:22px;line-height:1.25;margin:0 0 8px}
+  .ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;margin-bottom:14px;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc)}
+  .ok .ic{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+  p{margin:0 0 14px;color:var(--mut)}
+  .monto{font-size:34px;font-weight:700;color:var(--acc);margin:6px 0 2px;font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:14px}
+  td{padding:7px 0;border-bottom:1px solid var(--line)} td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .acts{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+  a.b,button.b{display:block;text-align:center;padding:13px;border-radius:12px;font:600 15px system-ui,sans-serif;text-decoration:none;border:0;cursor:pointer}
+  .pri{background:var(--btn);color:#fff}.wa{background:#25d366;color:#08311a}
+  .sec{background:transparent;color:var(--tx);border:1px solid var(--line)!important}
+  .small{font-size:12px;color:var(--mut);margin-top:16px;text-align:center}
+</style>
+</head>
+<body>
+<div class="card" id="card"><p>Cargando…</p></div>
+<script src="config.js"></script>
+<script>
+(async function(){
+  const card = document.getElementById('card');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const mesTxt = p => { const [y,m] = p.split('-'); return MESES[+m-1] + ' ' + y; };
+  const t = new URLSearchParams(location.search).get('t');
+  const cfg = window.WISP_CONFIG || {};
+  let d = null;
+  if (t && /^[0-9a-f-]{36}$/i.test(t)) {
+    try {
+      const r = await fetch(cfg.SUPABASE_URL + '/rest/v1/rpc/aviso_info', {
+        method:'POST', headers:{'apikey':cfg.SUPABASE_KEY,'Content-Type':'application/json'},
+        body: JSON.stringify({p_token:t})
+      });
+      if (r.ok) d = await r.json();
+    } catch(e) {}
+  }
+  const cont = () => { if (history.length > 1) history.back(); else location.href = 'https://www.google.com'; };
+  if (!d) {
+    card.innerHTML = `<div class="ic">!</div><h1>Aviso de su proveedor de internet</h1>
+      <p>Su servicio tiene un aviso pendiente. Comuníquese con su proveedor para más información.</p>
+      <div class="acts"><button class="b sec" id="go">Continuar navegando</button></div>`;
+    document.getElementById('go').onclick = cont; return;
+  }
+  const mon = d.moneda || 'Q';
+  const fmt = n => mon + ' ' + Number(n).toLocaleString('es-GT',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const tel = (d.whatsapp || '').replace(/\D/g,'');
+  const msg = encodeURIComponent(`Hola, soy ${d.nombre}. Quiero ponerme al día con mi pago de internet (${fmt(d.deuda)}).`);
+  if (Number(d.meses) === 0 && !d.corte) {
+    card.className = 'card ok';
+    card.innerHTML = `<p class="neg">${esc(d.negocio)}</p><div class="ic">✓</div>
+      <h1>¡Gracias, ${esc(d.nombre)}!</h1><p>Su pago ya está registrado. El aviso dejará de aparecer en unos minutos.</p>
+      <div class="acts"><button class="b pri" id="go">Continuar navegando</button></div>`;
+    document.getElementById('go').onclick = cont; return;
+  }
+  const filas = (d.detalle||[]).map(x => `<tr><td>${esc(mesTxt(x.periodo))}</td><td>${fmt(x.saldo)}</td></tr>`).join('');
+  card.innerHTML = `
+    <p class="neg">${esc(d.negocio)}</p>
+    <div class="ic">${d.corte ? '⏸' : '!'}</div>
+    <h1>${d.corte ? 'Servicio suspendido' : 'Tiene un pago pendiente'}</h1>
+    <p>Hola <b>${esc(d.nombre)}</b>. ${esc(d.mensaje)}</p>
+    <div class="monto">${fmt(d.deuda)}</div>
+    <p>${d.meses} ${d.meses == 1 ? 'mes pendiente' : 'meses pendientes'}</p>
+    ${filas ? `<table>${filas}</table>` : ''}
+    <div class="acts">
+      ${tel ? `<a class="b wa" href="https://wa.me/${tel}?text=${msg}">Escribir por WhatsApp</a>` : ''}
+      ${d.telefono ? `<a class="b pri" href="tel:${esc(d.telefono.replace(/[^\d+]/g,''))}">Llamar ${esc(d.telefono)}</a>` : ''}
+      ${d.corte ? '' : '<button class="b sec" id="go">Recordar más tarde y continuar</button>'}
+    </div>
+    <p class="small">${d.corte ? 'El servicio se reactiva al registrar su pago.' : 'Este aviso se repetirá periódicamente hasta registrar su pago.'}</p>`;
+  const g = document.getElementById('go'); if (g) g.onclick = cont;
+})();
+</script>
+</body>
+</html>
