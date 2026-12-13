@@ -392,7 +392,8 @@ function rRouter() {
   const queues = d.queues || [];
   const qIp = q => (String(q.target).split(/[;,]/)[0] || '').split('/')[0];
   const qCli = q => { const m = String(q.comment || '').match(/^wisp:([0-9a-f-]{36})/); return (m && porId[m[1]]) || porIp[qIp(q)]; };
-  const sinCliente = queues.filter(q => !qCli(q) && IPRE.test(qIp(q)));
+  const esHost = q => { const t = String(q.target).split(/[;,]/).filter(Boolean); return t.length === 1 && /^\d+\.\d+\.\d+\.\d+(\/32)?$/.test(t[0].trim()); };
+  const sinCliente = queues.filter(q => !qCli(q) && esHost(q));
   el.innerHTML = `
     <h2>Router</h2>
     <div class="grid kpis">
@@ -415,17 +416,20 @@ function rRouter() {
     <div class="tw"><table><thead><tr><th>Nombre</th><th>Target</th><th>Límite</th><th class="hide-m">Uso actual</th><th>Cliente</th></tr></thead><tbody>
     ${queues.map((qq, i) => { const c = qCli(qq); return `<tr${qq.disabled === 'true' ? ' style="opacity:.55"' : ''}><td><b>${esc(qq.name)}</b></td><td class="mono">${esc(qq.target)}</td>
       <td>${planTxt(qq.max)}</td><td class="hide-m mono">${qq.rate ? planTxt(qq.rate).replace('Sin límite', '0') : ''}</td>
-      <td>${c ? esc(c.nombre) : IPRE.test(qIp(qq)) ? `<button class="btn sm" data-nq="${i}">Importar</button>` : '<span class="mut">—</span>'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">Sin queues</td></tr>'}
+      <td>${c ? esc(c.nombre) : esHost(qq) ? `<button class="btn sm" data-nq="${i}">Importar</button>` : '<span class="mut">cola general / grupo</span>'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">Sin queues</td></tr>'}
     </tbody></table></div>
     <p class="hint">Los datos se actualizan cada 2 minutos desde el MikroTik. Los cambios hechos aquí se aplican en la siguiente sincronización.</p>`;
   $$('[data-nl]').forEach(b => b.onclick = () => { const l = leaseDe(b.dataset.nl); const qq = queues.find(x => qIp(x) === l.ip);
     modalCliente(null, { ip: l.ip, mac: l.mac, nombre: l.host || l.comment || '', max_limit: qq ? qq.max : '', queue_nombre: qq ? qq.name : '' }); });
   $$('[data-nq]').forEach(b => b.onclick = () => { const qq = queues[+b.dataset.nq]; const ip = qIp(qq); const l = leaseDe(ip);
-    modalCliente(null, { ip, mac: l ? l.mac : '', nombre: qq.name, max_limit: qq.max, queue_nombre: qq.name }); });
+    modalCliente(null, { ip, mac: l ? l.mac : '', nombre: qq.name.trim(), max_limit: normMax(qq.max), queue_nombre: qq.name,
+      exento: qq.disabled === 'true', notas: qq.disabled === 'true' ? 'Queue deshabilitada en el RB al importar' : '' }); });
   const ia = $('#impAll'); if (ia) ia.onclick = async () => {
-    if (!confirm(`Se crearán ${sinCliente.length} clientes con mensualidad 0 a partir de las queues existentes (luego puede editarlos). ¿Continuar?`)) return;
+    if (!confirm(`Se crearán ${sinCliente.length} clientes con mensualidad 0 a partir de sus queues (se conservan nombre y límites; las deshabilitadas quedan como exentas). Después edite la mensualidad de cada uno. ¿Continuar?`)) return;
     const rows = sinCliente.map(qq => { const ip = qIp(qq); const l = leaseDe(ip);
-      return { nombre: qq.name, ip, mac: l ? normMac(l.mac) : '', queue_nombre: slug(qq.name), max_limit: normMax(qq.max), mensualidad: 0 }; });
+      const off = qq.disabled === 'true';
+      return { nombre: qq.name.trim(), ip, mac: l ? normMac(l.mac) : '', queue_nombre: qq.name, max_limit: normMax(qq.max), mensualidad: 0,
+               exento: off, notas: off ? 'Queue deshabilitada en el RB al importar (revisar)' : '' }; });
     await q(sb.from('clientes').insert(rows)); toast(`${rows.length} clientes importados`); await loadAll();
   };
 }
@@ -459,7 +463,7 @@ function modalCliente(id, pre = {}) {
       <div class="f"><label>MAC del CPE</label><input id="cM" class="mono" value="${esc(c.mac)}" placeholder="AA:BB:CC:DD:EE:FF"><div class="hint">Con MAC, el router fija la IP (lease estático).</div></div></div>
     <div class="f3"><div class="f"><label>Subida (Mbps)</label><input id="cU" type="number" step="0.1" min="0" value="${mbps(up)}"></div>
       <div class="f"><label>Bajada (Mbps)</label><input id="cB" type="number" step="0.1" min="0" value="${mbps(down)}"></div>
-      <div class="f"><label>Nombre de queue</label><input id="cQ" class="mono" value="${esc(c.queue_nombre)}" placeholder="auto"></div></div>
+      <div class="f"><label>Nombre de queue</label><input id="cQ" class="mono" value="${esc(c.queue_nombre)}" placeholder="igual al cliente"><div class="hint">Si ya existe una queue con esa IP se conserva su nombre.</div></div></div>
     <div class="f3"><div class="f"><label>Mensualidad (${esc(MON)})</label><input id="cP" type="number" step="0.01" min="0" value="${esc(c.mensualidad)}"></div>
       <div class="f"><label>Día de pago</label><input id="cDia" type="number" min="1" max="28" value="${esc(c.dia_pago)}"></div>
       <div class="f"><label>Cobrar desde</label><input id="cIni" type="month" value="${esc(String(c.inicio).slice(0,7))}"></div></div>
@@ -482,10 +486,11 @@ function modalCliente(id, pre = {}) {
       if (!IPRE.test(ip)) return err('IP no válida.');
       if (mac && !MACRE.test(mac)) return err('MAC no válida (formato AA:BB:CC:DD:EE:FF).');
       const otro = S.clientes.find(x => x.ip === ip && x.id !== id); if (otro) return err(`La IP ya pertenece a ${otro.nombre}.`);
+      const lz = leaseDe(ip); if (lz && mac && lz.mac && normMac(lz.mac) !== mac) return err(`Esa IP ya está reservada en el router para otro equipo (${lz.mac}).`);
       const u = $('#cU', m).value, b = $('#cB', m).value;
       const row = {
         nombre, ip, mac, telefono: $('#cT', m).value.trim(), direccion: $('#cD', m).value.trim(),
-        queue_nombre: slug($('#cQ', m).value.trim() || nombre),
+        queue_nombre: ($('#cQ', m).value.trim() || nombre).replace(/["\\]/g, ''),
         max_limit: (u || b) ? `${toRos(u)}/${toRos(b)}` : '',
         mensualidad: Number($('#cP', m).value || 0), dia_pago: Math.min(28, Math.max(1, parseInt($('#cDia', m).value) || 1)),
         inicio: ($('#cIni', m).value || mesISO()) + '-01',
@@ -592,7 +597,7 @@ function imprimirRecibo(r) {
 function rAjustes() {
   const c = S.cfg; const sugerida = new URL('aviso.html', location.href).href;
   const firstIp = ((RD().leases || [])[0] || {}).ip;
-  const lanGuess = firstIp ? firstIp.split('.').slice(0, 3).join('.') + '.0/24' : '192.168.88.0/24';
+  const lanGuess = firstIp ? firstIp.split('.').slice(0, 3).join('.') + '.0/24' : '192.168.10.0/24';
   $('#v-ajustes').innerHTML = `
     <h2>Ajustes</h2>
     <div class="card">
@@ -607,6 +612,11 @@ function rAjustes() {
         <div class="f"><label>Corte automático (días)</label><input id="sC" type="number" min="0" max="90" value="${c.dias_corte}"><div class="hint">Días de aviso antes de suspender. 0 = nunca.</div></div></div>
       <div class="f"><label>URL de la página de aviso</label><input id="sU" class="mono" value="${esc(c.aviso_url)}" placeholder="${esc(sugerida)}">
         <div class="hint">Normalmente: <a href="#" id="sUs" class="mono">${esc(sugerida)}</a> · <a href="#" id="sUp">probar aviso</a></div></div>
+      <h3 style="margin-top:8px">Queues de clientes nuevos</h3>
+      <div class="f3"><div class="f"><label>Queue padre</label><input id="sQP" class="mono" value="${esc(c.q_parent)}" placeholder="(sin padre)"><div class="hint">Nombre EXACTO, con espacios. Actual: <span class="mono">[${esc(c.q_parent)}]</span></div></div>
+        <div class="f"><label>Tipo de cola</label><input id="sQT" class="mono" value="${esc(c.q_tipo)}" placeholder="cake/cake"></div>
+        <div class="f"><label>Prioridad</label><input id="sQR" class="mono" value="${esc(c.q_prioridad)}" placeholder="7/7"></div></div>
+      <p class="hint" style="margin-top:-4px">Solo afecta a las queues que el panel CREA. Las que ya existen en el router no se renombran ni se les cambia padre, burst ni limit-at: solo el max-limit si lo edita aquí.</p>
       <div class="row"><div class="sp"></div><button class="btn pri" id="sSave">Guardar ajustes</button></div>
     </div>
 
@@ -634,7 +644,9 @@ function rAjustes() {
   $('#sSave').onclick = async () => {
     const row = { negocio: $('#sN').value.trim() || 'Mi Internet', moneda: $('#sMo').value.trim() || 'Q', telefono: $('#sT').value.trim(), whatsapp: $('#sW').value.replace(/\D/g, ''),
       mensaje_aviso: $('#sMsg').value.trim(), intervalo_aviso_min: Math.min(1440, Math.max(5, parseInt($('#sI').value) || 120)),
-      dias_gracia: Math.min(60, Math.max(0, parseInt($('#sG').value) || 0)), dias_corte: Math.min(90, Math.max(0, parseInt($('#sC').value) || 0)), aviso_url: $('#sU').value.trim() };
+      dias_gracia: Math.min(60, Math.max(0, parseInt($('#sG').value) || 0)), dias_corte: Math.min(90, Math.max(0, parseInt($('#sC').value) || 0)), aviso_url: $('#sU').value.trim(),
+      q_parent: $('#sQP').value.trim() ? $('#sQP').value : '', q_tipo: $('#sQT').value.trim(), q_prioridad: $('#sQR').value.trim() };
+    if (row.q_prioridad && !/^[1-8]\/[1-8]$/.test(row.q_prioridad)) return toast('Prioridad: formato 7/7 (valores 1 a 8)');
     if (row.aviso_url && !/^https:\/\//.test(row.aviso_url)) return toast('La URL del aviso debe empezar con https://');
     await q(sb.from('config').update(row).eq('id', 1)); toast('Ajustes guardados'); await loadAll();
   };
