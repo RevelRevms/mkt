@@ -689,7 +689,7 @@ async function generarInstalador(lan) {
   const hostDe = u => new URL(u).hostname;
   const mins = S.cfg.intervalo_aviso_min; const iv = `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}:00`;
   const add = `/system script remove [find where name="wisp-sync"]\n/system script add name=wisp-sync policy=ftp,read,write,policy,test dont-require-permissions=no comment="wisp" source=${rosString(await scriptSync())}`;
-  return (await plantilla('02-wisp-setup.rsc'))
+  return (await plantilla('02-plantilla-NO-IMPORTAR.rsc'))
     .replace('{{LAN_NET}}', lan).replace('{{AVISO_HOST}}', hostDe(S.cfg.aviso_url)).replace('{{SB_HOST}}', hostDe(C.SUPABASE_URL))
     .replace('{{INTERVALO}}', iv).replace('#{{SCRIPT_ADD}}', () => add);
 }
