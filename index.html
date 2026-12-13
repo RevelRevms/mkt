@@ -659,7 +659,10 @@ function rAjustes() {
   $('#mDl').onclick = async () => {
     const lan = $('#mLan').value.trim();
     if (!/^\d+\.\d+\.\d+\.\d+\/\d+$/.test(lan)) return toast('Red LAN no válida (ej. 192.168.88.0/24)');
-    if (!S.cfg.aviso_url) return toast('Primero guarde la URL de la página de aviso');
+    let url = $('#sU').value.trim() || (location.protocol === 'https:' ? sugerida : '');
+    if (!url) return toast('Escriba la URL de aviso.html (ej. https://usuario.github.io/repo/aviso.html)', 5000);
+    if (!/^https:\/\//.test(url)) return toast('La URL del aviso debe empezar con https://', 5000);
+    if (url !== S.cfg.aviso_url) { await q(sb.from('config').update({ aviso_url: url }).eq('id', 1)); S.cfg.aviso_url = url; $('#sU').value = url; toast('URL del aviso guardada'); }
     try { descargar('wisp-instalar.rsc', await generarInstalador(lan), 'text/plain'); }
     catch (e) { toast('No se pudo generar: ' + e.message, 5000); }
   };
